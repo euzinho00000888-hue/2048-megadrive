@@ -1,0 +1,43 @@
+name: Build ROM
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build vasm (68000 assembler)
+        run: |
+          curl -fsSL http://sun.hasenbraten.de/vasm/release/vasm.tar.gz -o vasm.tar.gz
+          tar xzf vasm.tar.gz
+          make -C vasm CPU=m68k SYNTAX=mot -j"$(nproc)"
+          sudo cp vasm/vasmm68k_mot /usr/local/bin/
+
+      - name: Assemble ROM
+        run: make
+
+      - name: Show ROM info
+        run: |
+          ls -l build/2048.bin
+          head -c 272 build/2048.bin | tail -c 16 | xxd
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: 2048-megadrive
+          path: build/2048.bin
+
+      - name: Publish release (on tag v*)
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh release create "$GITHUB_REF_NAME" build/2048.bin --generate-notes
