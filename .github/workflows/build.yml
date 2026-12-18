@@ -16,12 +16,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Build vasm (68000 assembler)
-        run: |
-          curl -fsSL http://sun.hasenbraten.de/vasm/release/vasm.tar.gz -o vasm.tar.gz
-          tar xzf vasm.tar.gz
-          make -C vasm CPU=m68k SYNTAX=mot -j"$(nproc)"
-          sudo cp vasm/vasmm68k_mot /usr/local/bin/
+      - name: Install vasm (68000 assembler)
+        run: ./scripts/get-vasm.sh
 
       - name: Assemble ROM
         run: make
